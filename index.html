@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <title>Festive Quest — 25-Min Christmas ESL Phone Game</title>
+
+  <!-- Tailwind CSS for responsive mobile-first layout -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts for festive display, clean reading, and tabular timers/scores -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tone.js for procedural Christmas & game audio (no external MP3 dependencies) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <style>
+    :root {
+      --bg-pine-dark: #071b14;
+      --bg-pine-mid: #0d3326;
+      --accent-crimson: #e11d48;
+      --accent-gold: #fbbf24;
+      --accent-emerald: #10b981;
+      --accent-frost: #bae6fd;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(225, 29, 72, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at 15% 20%, rgba(251, 191, 36, 0.14) 0%, transparent 40%),
+        linear-gradient(180deg, #0b2b20 0%, #071a13 55%, #04100c 100%);
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+      letter-spacing: 0.01em;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Twinkling Christmas string lights along the top */
+    .string-lights {
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      padding: 0 8px 6px;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .bulb {
+      width: 10px;
+      height: 14px;
+      border-radius: 50%;
+      position: relative;
+      animation: twinkle 1.8s infinite alternate ease-in-out;
+    }
+
+    .bulb::before {
+      content: "";
+      position: absolute;
+      top: -4px;
+      left: 2px;
+      width: 6px;
+      height: 4px;
+      background: #1e293b;
+      border-radius: 2px 2px 0 0;
+    }
+
+    .bulb.red {
+      background: #fb7185;
+      box-shadow: 0 0 10px #f43f5e, 0 0 18px rgba(244, 63, 94, 0.6);
+      animation-delay: 0s;
+    }
+
+    .bulb.gold {
+      background: #fde047;
+      box-shadow: 0 0 10px #eab308, 0 0 18px rgba(234, 179, 8, 0.6);
+      animation-delay: 0.35s;
+    }
+
+    .bulb.green {
+      background: #4ade80;
+      box-shadow: 0 0 10px #22c55e, 0 0 18px rgba(34, 197, 94, 0.6);
+      animation-delay: 0.7s;
+    }
+
+    .bulb.ice {
+      background: #7dd3fc;
+      box-shadow: 0 0 10px #38bdf8, 0 0 18px rgba(56, 189, 248, 0.6);
+      animation-delay: 1.05s;
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.45; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1.08); }
+    }
+
+    /* Falling holiday snow & festive icons */
+    .snow-field {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .flake {
+      position: absolute;
+      top: -20px;
+      user-select: none;
+      animation: driftDown linear infinite;
+    }
+
+    @keyframes driftDown {
+      0% {
+        transform: translateY(-24px) translateX(0) rotate(0deg);
+      }
+      50% {
+        transform: translateY(50vh) translateX(14px) rotate(160deg);
+      }
+      100% {
+        transform: translateY(108vh) translateX(-12px) rotate(340deg);
+      }
+    }
+
+    /* Festive glass card & tactile buttons */
+    .festive-card {
+      background: linear-gradient(160deg, rgba(16, 54, 40, 0.9) 0%, rgba(9, 29, 22, 0.94) 100%);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(251, 191, 36, 0.26);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-3d {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+    }
+
+    .btn-crimson {
+      background: linear-gradient(180deg, #fb7185 0%, #e11d48 55%, #be123c 100%);
+      box-shadow: 0 4px 0 #881337, 0 8px 18px rgba(225, 29, 72, 0.35);
+    }
+
+    .btn-crimson:active:not(:disabled) {
+      box-shadow: 0 1px 0 #881337, 0 3px 8px rgba(225, 29, 72, 0.35);
+    }
+
+    .btn-holly {
+      background: linear-gradient(180deg, #34d399 0%, #059669 60%, #047857 100%);
+      box-shadow: 0 4px 0 #064e3b, 0 8px 18px rgba(16, 185, 129, 0.32);
+    }
+
+    .btn-holly:active:not(:disabled) {
+      box-shadow: 0 1px 0 #064e3b, 0 3px 8px rgba(16, 185, 129, 0.32);
+    }
+
+    .btn-gold {
+      background: linear-gradient(180deg, #fef08a 0%, #facc15 55%, #eab308 100%);
+      color: #1c1917;
+      box-shadow: 0 4px 0 #a16207, 0 8px 18px rgba(250, 204, 21, 0.28);
+    }
+
+    .btn-gold:active:not(:disabled) {
+      box-shadow: 0 1px 0 #a16207, 0 3px 8px rgba(250, 204, 21, 0.28);
+    }
+
+    .star-pulse {
+      animation: starPulse 2.2s infinite ease-in-out;
+    }
+
+    @keyframes starPulse {
+      0%, 100% { transform: scale(1) rotate(-3deg); }
+      50% { transform: scale(1.08) rotate(3deg); }
+    }
+
+    .pop-enter {
+      animation: popEnter 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes popEnter {
+      0% { opacity: 0; transform: translateY(8px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between px-3 py-3 sm:px-6 sm:py-5 relative">
+
+  <!-- Background Snow & Festive Icons -->
+  <div id="snowField" class="snow-field" aria-hidden="true"></div>
+
+  <!-- Top Twinkling String Lights + Header -->
+  <header class="w-full max-w-xl z-10 mb-3">
+    <div class="string-lights" aria-hidden="true">
+      <span class="bulb red"></span>
+      <span class="bulb gold"></span>
+      <span class="bulb green"></span>
+      <span class="bulb ice"></span>
+      <span class="bulb red"></span>
+      <span class="bulb gold"></span>
+      <span class="bulb green"></span>
+      <span class="bulb ice"></span>
+      <span class="bulb red"></span>
+      <span class="bulb gold"></span>
+    </div>
+
+    <div class="festive-card rounded-2xl p-3 sm:p-4 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="star-pulse w-10 h-10 rounded-xl bg-gradient-to-br from-amber-300 via-rose-500 to-emerald-600 flex items-center justify-center text-xl shadow-lg shrink-0">
+          🎄
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold leading-tight text-amber-200">Festive Quest</h1>
+          <p class="text-[11px] sm:text-xs text-emerald-200/80">25-Min Christmas ESL • Age ~14</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="bg-black/45 border border-amber-400/30 rounded-xl px-2.5 py-1.5 text-center">
+          <div class="text-[9px] uppercase tracking-wider text-amber-300/80">Session</div>
+          <div id="sessionTimer" class="font-mono-num text-xs sm:text-sm font-bold text-white">00:00</div>
+        </div>
+
+        <button id="soundBtn" type="button" onclick="toggleSound()" class="btn-3d bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-400/30 rounded-xl p-2 text-sm" title="Toggle Sound">
+          <span id="soundIcon">🔔</span>
+        </button>
+
+        <button type="button" onclick="showScreen('menu')" class="btn-3d bg-rose-950/80 hover:bg-rose-900 border border-rose-400/30 rounded-xl px-2.5 py-2 text-xs font-bold text-rose-100">
+          Hub
+        </button>
+      </div>
+    </div>
+
+    <!-- Live XP & Quest Progress Strip (hidden on title hub) -->
+    <div id="hudBar" class="hidden mt-2 festive-card rounded-xl px-3.5 py-2 flex items-center justify-between text-xs">
+      <div class="flex items-center gap-2">
+        <span id="hudPlayerBadge" class="font-bold text-amber-300">Player</span>
+        <span class="text-slate-400">•</span>
+        <span id="hudQuestTitle" class="text-emerald-200 font-semibold">Quest</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span>⭐ XP: <strong id="hudXp" class="font-mono-num text-amber-300">0</strong></span>
+        <span>🔥 <strong id="hudStreak" class="font-mono-num text-rose-300">0</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Inline Feedback Toast -->
+  <div id="toastBox" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-md festive-card border-amber-300/60 rounded-2xl px-4 py-2.5 text-center pop-enter">
+    <p id="toastText" class="text-xs sm:text-sm font-bold text-amber-200"></p>
+  </div>
+
+  <!-- Main Interactive Container -->
+  <main class="w-full max-w-xl z-10 flex-1 flex flex-col justify-center">
+
+    <!-- ==================== 1. QUEST HUB (25-MIN 4-ACTIVITY MENU) ==================== -->
+    <section id="menuScreen" class="festive-card rounded-3xl p-4 sm:p-6 pop-enter space-y-4">
+      <div class="text-center space-y-1">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/20 border border-amber-300/35 text-amber-200 text-xs font-semibold">
+          <span>❄️</span> 4 Festive Mini-Games • ~25 Minutes Total <span>🎁</span>
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white">Christmas ESL Adventure</h2>
+        <p class="text-xs sm:text-sm text-emerald-100/80">
+          Tap any activity below or play all 4 in order to collect festive stars and finish the 25-minute quest!
+        </p>
+      </div>
+
+      <!-- Player Name Input -->
+      <div class="bg-black/35 border border-amber-300/20 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center gap-2">
+        <label for="playerNameInput" class="text-xs font-bold uppercase tracking-wider text-amber-300 shrink-0">
+          🎅 Your Name:
+        </label>
+        <input
+          id="playerNameInput"
+          type="text"
+          value="Leo"
+          maxlength="20"
+          class="flex-1 bg-emerald-950/80 border border-emerald-400/30 rounded-xl px-3 py-2 text-sm font-semibold text-white focus:outline-none focus:border-amber-300"
+        />
+      </div>
+
+      <!-- 4 Varied Activities (~25 mins total) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button type="button" onclick="startActivity('vocab')" class="btn-3d text-left bg-gradient-to-br from-rose-950/90 to-emerald-950/90 hover:brightness-110 border border-rose-400/35 rounded-2xl p-3.5 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xl">🎁</span>
+            <span class="text-[11px] font-mono-num font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200">~5 mins</span>
+          </div>
+          <div class="font-display text-base font-bold text-white">1. Gift Blitz &amp; Vocab</div>
+          <p class="text-xs text-slate-300">Tricky B1/B2 idioms, phrasal verbs &amp; close distractors.</p>
+        </button>
+
+        <button type="button" onclick="startActivity('grammar')" class="btn-3d text-left bg-gradient-to-br from-emerald-950/90 to-teal-950/90 hover:brightness-110 border border-emerald-400/35 rounded-2xl p-3.5 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xl">🧝</span>
+            <span class="text-[11px] font-mono-num font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200">~6 mins</span>
+          </div>
+          <div class="font-display text-base font-bold text-white">2. Elf Grammar Builder</div>
+          <p class="text-xs text-slate-300">Spot trap tiles &amp; build conditionals, past perfect &amp; modals.</p>
+        </button>
+
+        <button type="button" onclick="startActivity('story')" class="btn-3d text-left bg-gradient-to-br from-sky-950/90 to-emerald-950/90 hover:brightness-110 border border-sky-400/35 rounded-2xl p-3.5 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xl">🛷</span>
+            <span class="text-[11px] font-mono-num font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200">~7 mins</span>
+          </div>
+          <div class="font-display text-base font-bold text-white">3. Sleigh Rescue Story</div>
+          <p class="text-xs text-slate-300">High-stakes Christmas Eve survival &amp; inference choices.</p>
+        </button>
+
+        <button type="button" onclick="startActivity('chat')" class="btn-3d text-left bg-gradient-to-br from-amber-950/85 to-rose-950/85 hover:brightness-110 border border-amber-400/35 rounded-2xl p-3.5 space-y-1">
+          <div class="flex items-center justify-between">
+            <span class="text-xl">💬</span>
+            <span class="text-[11px] font-mono-num font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200">~7 mins</span>
+          </div>
+          <div class="font-display text-base font-bold text-white">4. Festive Chat &amp; Quiz</div>
+          <p class="text-xs text-slate-300">18s fast chat replies &amp; tougher holiday culture trivia.</p>
+        </button>
+      </div>
+
+      <button type="button" onclick="startActivity('vocab')" class="w-full btn-3d btn-holly py-3.5 rounded-2xl font-display text-lg font-bold text-white flex items-center justify-center gap-2">
+        <span>🌟</span>
+        <span>Start Full 25-Min Quest</span>
+      </button>
+    </section>
+
+    <!-- ==================== 2. ACTIVITY 1: GIFT BLITZ & VOCAB (~5 MINS) ==================== -->
+    <section id="vocabScreen" class="hidden festive-card rounded-3xl p-4 sm:p-6 pop-enter space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="px-3 py-1 rounded-full bg-rose-500/25 border border-rose-400/40 text-rose-200 text-xs font-bold">
+          🎁 ACTIVITY 1 • VOCAB &amp; IDIOMS (~5m)
+        </span>
+        <span id="vocabCounter" class="font-mono-num text-xs text-amber-300 font-bold">1 / 6</span>
+      </div>
+
+      <div class="bg-black/35 border border-amber-300/20 rounded-2xl p-4 space-y-2">
+        <div id="vocabTag" class="text-[11px] uppercase tracking-wider font-bold text-emerald-300">Holiday Idiom</div>
+        <p id="vocabPrompt" class="text-base sm:text-lg font-bold text-white leading-snug"></p>
+        <p id="vocabHint" class="hidden text-xs text-amber-200/90 bg-amber-500/10 border border-amber-400/25 rounded-xl p-2.5"></p>
+      </div>
+
+      <div id="vocabOptions" class="grid grid-cols-1 gap-2.5"></div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button type="button" onclick="toggleVocabHint()" class="btn-3d bg-emerald-950 hover:bg-emerald-900 border border-amber-300/30 text-amber-200 px-3.5 py-2.5 rounded-xl text-xs font-bold">
+          💡 Clue
+        </button>
+        <button type="button" onclick="startActivity('grammar')" class="btn-3d btn-gold px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold">
+          Next: Grammar Builder →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 3. ACTIVITY 2: ELF GRAMMAR BUILDER (~6 MINS) ==================== -->
+    <section id="grammarScreen" class="hidden festive-card rounded-3xl p-4 sm:p-6 pop-enter space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="px-3 py-1 rounded-full bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 text-xs font-bold">
+          🧝 ACTIVITY 2 • GRAMMAR BUILDER (~6m)
+        </span>
+        <span id="grammarCounter" class="font-mono-num text-xs text-amber-300 font-bold">1 / 5</span>
+      </div>
+
+      <div class="bg-black/35 border border-emerald-300/20 rounded-2xl p-4 space-y-2">
+        <div id="grammarFocus" class="text-[11px] uppercase tracking-wider font-bold text-amber-300">First Conditional</div>
+        <p id="grammarInstruction" class="text-sm text-emerald-100"></p>
+        <div id="grammarDropZone" class="min-h-[60px] bg-emerald-950/75 border border-dashed border-amber-300/45 rounded-xl p-2.5 flex flex-wrap gap-2 items-center">
+          <span class="text-xs text-slate-400">Tap word tiles below to build your sentence...</span>
+        </div>
+      </div>
+
+      <div id="grammarTiles" class="flex flex-wrap gap-2 justify-center"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div class="flex gap-2">
+          <button type="button" onclick="clearGrammarSentence()" class="btn-3d bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-bold">
+            Clear
+          </button>
+          <button type="button" onclick="checkGrammarSentence()" class="btn-3d btn-holly text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold">
+            Check Sentence
+          </button>
+        </div>
+        <button type="button" onclick="startActivity('story')" class="btn-3d btn-gold px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold">
+          Next: Sleigh Story →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 4. ACTIVITY 3: SLEIGH RESCUE STORY (~7 MINS) ==================== -->
+    <section id="storyScreen" class="hidden festive-card rounded-3xl p-4 sm:p-6 pop-enter space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="px-3 py-1 rounded-full bg-sky-500/25 border border-sky-400/40 text-sky-200 text-xs font-bold">
+          🛷 ACTIVITY 3 • INTERACTIVE STORY (~7m)
+        </span>
+        <span id="storySceneBadge" class="font-mono-num text-xs text-amber-300 font-bold">Scene 1</span>
+      </div>
+
+      <div class="bg-black/35 border border-sky-300/25 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-sky-200 font-bold">Sleigh Fuel / Morale</span>
+          <span id="storyFuelLabel" class="font-mono-num text-amber-300 font-bold">100% 🔋</span>
+        </div>
+        <div class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-white/10">
+          <div id="storyFuelBar" class="h-full bg-gradient-to-r from-rose-500 via-amber-300 to-emerald-400 transition-all duration-300 rounded-full" style="width: 100%"></div>
+        </div>
+
+        <h3 id="storyTitle" class="text-lg sm:text-xl font-bold text-amber-200"></h3>
+        <p id="storyParagraph" class="text-sm text-slate-100 leading-relaxed"></p>
+        <div id="storyCheckBox" class="bg-sky-950/55 border border-sky-400/25 rounded-xl p-3 space-y-2">
+          <div id="storyQuestion" class="text-xs font-bold text-sky-200"></div>
+          <div id="storyChoices" class="grid grid-cols-1 gap-2"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="resetStory()" class="btn-3d bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-bold">
+          Restart Story
+        </button>
+        <button type="button" onclick="startActivity('chat')" class="btn-3d btn-gold px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold">
+          Next: Festive Chat &amp; Quiz →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 5. ACTIVITY 4: FESTIVE CHAT & QUIZ (~7 MINS) ==================== -->
+    <section id="chatScreen" class="hidden festive-card rounded-3xl p-4 sm:p-6 pop-enter space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="px-3 py-1 rounded-full bg-amber-500/25 border border-amber-400/40 text-amber-200 text-xs font-bold">
+          💬 ACTIVITY 4 • CHAT &amp; TRIVIA (~7m)
+        </span>
+        <span id="chatCounter" class="font-mono-num text-xs text-amber-300 font-bold">1 / 5</span>
+      </div>
+
+      <div class="bg-black/35 border border-amber-300/25 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div id="chatSenderAvatar" class="w-9 h-9 rounded-full bg-rose-500/30 border border-rose-300/40 flex items-center justify-center text-lg">
+              🧑‍🎄
+            </div>
+            <div>
+              <div id="chatSenderName" class="text-xs font-bold text-amber-200"></div>
+              <div id="chatContextTag" class="text-[11px] text-emerald-300"></div>
+            </div>
+          </div>
+          <span id="chatTimerBadge" class="font-mono-num text-xs font-bold px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-300/35 text-amber-200">
+            ⚡ 25s
+          </span>
+        </div>
+
+        <div class="bg-emerald-950/80 border border-emerald-400/25 rounded-2xl rounded-tl-sm p-3 text-sm text-white">
+          <p id="chatMessageText"></p>
+        </div>
+
+        <div id="chatReplies" class="grid grid-cols-1 gap-2 pt-1"></div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" onclick="showScreen('menu')" class="btn-3d bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2.5 rounded-xl text-xs font-bold">
+          ← Back to Hub
+        </button>
+        <button type="button" onclick="openFinale()" class="btn-3d btn-crimson text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold">
+          Finish Quest &amp; Badge 🏆
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 6. QUEST FINALE & BADGE ==================== -->
+    <section id="finaleScreen" class="hidden festive-card rounded-3xl p-5 sm:p-6 pop-enter text-center space-y-4">
+      <div class="text-4xl">🎄🏆✨</div>
+      <h2 id="finaleTitle" class="text-2xl sm:text-3xl font-bold text-amber-300">Festive Quest Complete!</h2>
+      <p id="finaleSubtitle" class="text-xs sm:text-sm text-emerald-100/85"></p>
+
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-black/40 border border-amber-300/30 rounded-2xl p-3">
+          <div class="text-[10px] uppercase text-amber-300 font-bold">Total XP</div>
+          <div id="finaleXp" class="font-mono-num text-xl font-bold text-white mt-0.5">0</div>
+        </div>
+        <div class="bg-black/40 border border-emerald-300/30 rounded-2xl p-3">
+          <div class="text-[10px] uppercase text-emerald-300 font-bold">Solved</div>
+          <div id="finaleSolved" class="font-mono-num text-xl font-bold text-white mt-0.5">0</div>
+        </div>
+        <div class="bg-black/40 border border-rose-300/30 rounded-2xl p-3">
+          <div class="text-[10px] uppercase text-rose-300 font-bold">Time</div>
+          <div id="finaleTime" class="font-mono-num text-xl font-bold text-white mt-0.5">00:00</div>
+        </div>
+      </div>
+
+      <div class="bg-gradient-to-r from-amber-500/20 via-rose-500/15 to-emerald-500/20 border border-amber-300/40 rounded-2xl p-3.5">
+        <div class="text-[11px] uppercase tracking-wider text-amber-200 font-bold">Holiday Title Unlocked</div>
+        <div id="finaleRank" class="font-display text-xl font-bold text-white mt-0.5">Holiday Word Wizard</div>
+      </div>
+
+      <button type="button" onclick="restartAllQuest()" class="w-full btn-3d btn-holly py-3.5 rounded-2xl font-display text-lg font-bold text-white">
+        Play Again 🔄
+      </button>
+    </section>
+
+  </main>
+
+  <footer class="w-full max-w-xl z-10 mt-3 text-center text-[11px] text-emerald-200/60">
+    Festive Quest • ~25-Min Christmas ESL Phone App for Teen Learners
+  </footer>
+
+  <script>
+    /* ==========================================================================
+       1. CONTENT DATA FOR 4 ACTIVITIES (~25 MINS TOTAL — CHALLENGING MODE)
+       ========================================================================== */
+    const VOCAB_ITEMS = [
+      {
+        tag: "Phrasal Verb • Hard",
+        prompt: "Our winter charity drive nearly _____ of warm hoodies before the second delivery van arrived.",
+        hint: "Means to use up all of a supply completely (two words: 'ran ___').",
+        options: ["ran out", "ran over", "put across", "took after"],
+        answer: "ran out"
+      },
+      {
+        tag: "Holiday Idiom • Hard",
+        prompt: "Winning the school snow-sculpture contest was _____, since we also raised record funds for charity.",
+        hint: "Means getting two good things from a single action ('kill two birds...').",
+        options: ["killing two birds with one stone", "cutting corners", "barking up the wrong tree", "walking on eggshells"],
+        answer: "killing two birds with one stone"
+      },
+      {
+        tag: "Nuanced Word • Hard",
+        prompt: "Instead of rushing to buy cheap novelty items, try to be more _____ about what your friend will actually use.",
+        hint: "Means showing careful thought and judgment before acting.",
+        options: ["discerning", "reluctant", "impulsive", "hostile"],
+        answer: "discerning"
+      },
+      {
+        tag: "Phrasal Verb • Hard",
+        prompt: "Nobody expected Leo to _____ such a clever solution when the sleigh's GPS froze.",
+        hint: "Means to think of or invent an idea or plan ('come up ___').",
+        options: ["come up with", "fall back on", "get away with", "look down on"],
+        answer: "come up with"
+      },
+      {
+        tag: "Idiom • Hard",
+        prompt: "Let's not _____ by skipping the safety check on the roof lights just to finish ten minutes early.",
+        hint: "Means doing something carelessly or cheaply to save time/money.",
+        options: ["cut corners", "break the ice", "hit the sack", "spill the beans"],
+        answer: "cut corners"
+      },
+      {
+        tag: "Nuanced Verb • Hard",
+        prompt: "The principal _____ the student council's plan to host a winter coat swap for local families.",
+        hint: "Means officially approved or supported an idea.",
+        options: ["endorsed", "undermined", "deterred", "evaded"],
+        answer: "endorsed"
+      }
+    ];
+
+    const GRAMMAR_ITEMS = [
+      {
+        focus: "Second Conditional (Hypothetical)",
+        instruction: "Build an imaginary holiday sentence (watch out for trap words!):",
+        words: ["If", "we", "had", "more", "time,", "we", "would", "bake", "extra", "pies.", "will", "baked"],
+        answer: "If we had more time, we would bake extra pies."
+      },
+      {
+        focus: "Past Perfect + Simple Past",
+        instruction: "Show which action happened first on Christmas morning:",
+        words: ["By", "noon,", "they", "had", "already", "opened", "every", "gift.", "have", "open"],
+        answer: "By noon, they had already opened every gift."
+      },
+      {
+        focus: "Modal of Past Deduction",
+        instruction: "Deduce what must have happened in the snowy yard:",
+        words: ["Someone", "must", "have", "left", "these", "footprints", "in", "the", "snow.", "can"],
+        answer: "Someone must have left these footprints in the snow."
+      },
+      {
+        focus: "Passive Voice (Present Continuous)",
+        instruction: "Describe an action currently happening to the town square:",
+        words: ["Festive", "lights", "are", "being", "hung", "across", "the", "square.", "hang", "is"],
+        answer: "Festive lights are being hung across the square."
+      },
+      {
+        focus: "Unless Clause (Condition)",
+        instruction: "Build a strict condition using 'Unless':",
+        words: ["Unless", "it", "stops", "snowing,", "the", "train", "will", "be", "delayed.", "stop", "would"],
+        answer: "Unless it stops snowing, the train will be delayed."
+      }
+    ];
+
+    const STORY_SCENES = [
+      {
+        badge: "Scene 1 of 4 • High Stakes",
+        title: "Crosswinds Over Frost Ridge",
+        paragraph: "At 10:15 PM on Christmas Eve, crosswinds hit 45 km/h above Frost Ridge while battery reserve sits at 65%. Copilot Maya notices a calm valley slightly off-route that adds 4 minutes.",
+        question: "Which decision balances safety and time best?",
+        choices: [
+          { text: "Take the 4-minute valley detour to avoid dangerous crosswinds", correct: true, next: 1, fuelDelta: 5 },
+          { text: "Push straight through the 45 km/h crosswind to save 4 minutes", correct: false, next: 1, fuelDelta: -25 }
+        ]
+      },
+      {
+        badge: "Scene 2 of 4 • Logic Check",
+        title: "The Frozen Lock at Supply Shed 4",
+        paragraph: "Maya lands briefly to grab emergency thermal packs, but the shed keypad is iced over. Two clues remain: the code is an odd 3-digit number less than 200 whose digits add up to 6.",
+        question: "Which code unlocks Supply Shed 4?",
+        choices: [
+          { text: "123 (odd, under 200, 1+2+3 = 6)", correct: true, next: 2, fuelDelta: 5 },
+          { text: "124 (1+2+4 = 7, even)", correct: false, next: 2, fuelDelta: -25 }
+        ]
+      },
+      {
+        badge: "Scene 3 of 4 • Risk Management",
+        title: "Thin Ice Near Harbor Pier",
+        paragraph: "A final delivery sits on a snow-covered harbor pier. The warning sign reads: 'Max load 180 kg near edge; distributed weight recommended.'",
+        question: "How should Maya complete the drop safely?",
+        choices: [
+          { text: "Hover low over the reinforced center beam & lower by cable", correct: true, next: 3, fuelDelta: 10 },
+          { text: "Land heavily right on the outer pier edge", correct: false, next: 3, fuelDelta: -25 }
+        ]
+      },
+      {
+        badge: "Scene 4 of 4 • Final Call",
+        title: "30 Seconds to Midnight",
+        paragraph: "Only one parcel remains and sleigh reserve is tight. Maya spots a shortcut through the old mill archway with low clearance.",
+        question: "What is the sharpest final move?",
+        choices: [
+          { text: "Reduce speed, dip altitude cleanly through the arch, and stick the landing", correct: true, next: null, fuelDelta: 15 },
+          { text: "Accelerate to top speed without checking clearance", correct: false, next: null, fuelDelta: -25 }
+        ]
+      }
+    ];
+
+    const CHAT_ITEMS = [
+      {
+        sender: "Chloe (Classmate)",
+        avatar: "👧🏻",
+        tag: "Group Chat • Tactful Reply",
+        message: "Honestly, I spent hours making a playlist for the party, and nobody even asked what songs were on it...",
+        replies: [
+          { text: "That's frustrating—let's queue a couple of your tracks right now!", good: true },
+          { text: "Haha nobody cares about playlists anyway, get over it.", good: false }
+        ]
+      },
+      {
+        sender: "Holiday Trivia Bot",
+        avatar: "🎄",
+        tag: "Culture & History Trivia • Hard",
+        message: "Trickier trivia: Which traditional Christmas plant is famous in folklore for holiday kissing customs under its berries?",
+        replies: [
+          { text: "Mistletoe", good: true },
+          { text: "Peppermint", good: false }
+        ]
+      },
+      {
+        sender: "Mateo (Friend)",
+        avatar: "🧑🏽",
+        tag: "Chat • Nuanced Suggestion",
+        message: "I want to get my little brother a puzzle game, but he gets bored if it's either too easy or way too hard.",
+        replies: [
+          { text: "Look for one with gradual difficulty levels so he can build up.", good: true },
+          { text: "Give him a 2,000-piece puzzle with no picture on the box.", good: false }
+        ]
+      },
+      {
+        sender: "Holiday Trivia Bot",
+        avatar: "❄️",
+        tag: "Idioms & Word Meaning • Hard",
+        message: "If someone describes a holiday movie as 'cheesy', what do they usually mean?",
+        replies: [
+          { text: " overly sentimental or corny in a charming or obvious way", good: true },
+          { text: "Starring a mouse who loves cheddar cheese", good: false }
+        ]
+      },
+      {
+        sender: "Sam (Study Buddy)",
+        avatar: "🧑🏼",
+        tag: "Chat • Polite Refusal",
+        message: "Hey, can you cover my whole afternoon shift on December 24th? I promised I'd help you next month.",
+        replies: [
+          { text: "I can't do the whole shift, but I could swap the first two hours.", good: true },
+          { text: "No way, ask someone else, why would I do that?", good: false }
+        ]
+      }
+    ];
+
+    /* ==========================================================================
+       2. APP STATE & AUDIO
+       ========================================================================== */
+    const state = {
+      screen: "menu",
+      playerName: "Leo",
+      xp: 0,
+      streak: 0,
+      solvedCount: 0,
+      sessionSecs: 0,
+      sessionTimerId: null,
+      soundOn: true,
+
+      vocabIdx: 0,
+      vocabHintShown: false,
+
+      grammarIdx: 0,
+      grammarPicked: [],
+
+      storyIdx: 0,
+      storyFuel: 100,
+
+      chatIdx: 0,
+      chatSecsLeft: 25,
+      chatTimerId: null
+    };
+
+    let synth = null;
+    async function playTone(notes, dur = "16n", gap = 0.07) {
+      if (!state.soundOn || typeof Tone === "undefined") return;
+      try {
+        if (Tone.context.state !== "running") await Tone.start();
+        if (!synth) {
+          synth = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: "triangle" },
+            envelope: { attack: 0.01, decay: 0.1, sustain: 0.1, release: 0.18 }
+          }).toDestination();
+          synth.volume.value = -10;
+        }
+        const t0 = Tone.now();
+        notes.forEach((n, i) => synth.triggerAttackRelease(n, dur, t0 + i * gap));
+      } catch (_) {
+        // Ignore audio restrictions silently
+      }
+    }
+
+    function toggleSound() {
+      state.soundOn = !state.soundOn;
+      document.getElementById("soundIcon").textContent = state.soundOn ? "🔔" : "🔕";
+      showToast(state.soundOn ? "Festive chimes ON" : "Sound muted");
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById("toastBox");
+      const txt = document.getElementById("toastText");
+      txt.textContent = msg;
+      box.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => box.classList.add("hidden"), 2200);
+    }
+
+    function formatTime(secs) {
+      const m = String(Math.floor(secs / 60)).padStart(2, "0");
+      const s = String(secs % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function startSessionClock() {
+      if (state.sessionTimerId) return;
+      state.sessionTimerId = setInterval(() => {
+        state.sessionSecs += 1;
+        document.getElementById("sessionTimer").textContent = formatTime(state.sessionSecs);
+      }, 1000);
+    }
+
+    function rewardCorrect(pts, label) {
+      state.xp += pts;
+      state.streak += 1;
+      state.solvedCount += 1;
+      playTone(["C5", "E5", "G5", "C6"], "16n", 0.06);
+      showToast(`+${pts} XP! ${label} (Streak ${state.streak}🔥)`);
+      updateHud();
+    }
+
+    function penalizeStreak(msg) {
+      state.streak = 0;
+      playTone(["E4", "C4"], "8n", 0.1);
+      showToast(msg);
+      updateHud();
+    }
+
+    function updateHud() {
+      const nameInput = document.getElementById("playerNameInput");
+      if (nameInput && nameInput.value.trim()) {
+        state.playerName = nameInput.value.trim();
+      }
+      document.getElementById("hudPlayerBadge").textContent = `🎅 ${state.playerName}`;
+      document.getElementById("hudXp").textContent = String(state.xp);
+      document.getElementById("hudStreak").textContent = String(state.streak);
+    }
+
+    /* ==========================================================================
+       3. NAVIGATION & ACTIVITY RENDERERS
+       ========================================================================== */
+    const QUEST_TITLES = {
+      menu: "Quest Hub",
+      vocab: "1. Gift Blitz & Vocab",
+      grammar: "2. Elf Grammar Builder",
+      story: "3. Sleigh Rescue Story",
+      chat: "4. Festive Chat & Quiz",
+      finale: "Quest Finale"
+    };
+
+    function showScreen(target) {
+      state.screen = target;
+      if (target !== "chat" && state.chatTimerId) {
+        clearInterval(state.chatTimerId);
+        state.chatTimerId = null;
+      }
+      const allScreens = ["menu", "vocab", "grammar", "story", "chat", "finale"];
+      allScreens.forEach((key) => {
+        const el = document.getElementById(`${key}Screen`);
+        if (!el) return;
+        if (key === target) el.classList.remove("hidden");
+        else el.classList.add("hidden");
+      });
+
+      const hud = document.getElementById("hudBar");
+      if (target === "menu") {
+        hud.classList.add("hidden");
+      } else {
+        hud.classList.remove("hidden");
+        document.getElementById("hudQuestTitle").textContent = QUEST_TITLES[target] || "Quest";
+      }
+      updateHud();
+    }
+
+    function startActivity(activityKey) {
+      startSessionClock();
+      updateHud();
+      playTone(["G5"], "32n", 0);
+
+      if (activityKey === "vocab") {
+        renderVocab();
+      } else if (activityKey === "grammar") {
+        state.grammarPicked = [];
+        renderGrammar();
+      } else if (activityKey === "story") {
+        renderStory();
+      } else if (activityKey === "chat") {
+        renderChat();
+      }
+      showScreen(activityKey);
+    }
+
+    /* --- Activity 1: Vocab --- */
+    function renderVocab() {
+      const item = VOCAB_ITEMS[state.vocabIdx % VOCAB_ITEMS.length];
+      state.vocabHintShown = false;
+      document.getElementById("vocabCounter").textContent = `${(state.vocabIdx % VOCAB_ITEMS.length) + 1} / ${VOCAB_ITEMS.length}`;
+      document.getElementById("vocabTag").textContent = item.tag;
+      document.getElementById("vocabPrompt").textContent = item.prompt;
+      const hintEl = document.getElementById("vocabHint");
+      hintEl.textContent = item.hint;
+      hintEl.classList.add("hidden");
+
+      const optsEl = document.getElementById("vocabOptions");
+      optsEl.innerHTML = "";
+      item.options.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-3d w-full text-left bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-400/30 rounded-xl px-4 py-3 text-sm font-semibold text-white";
+        btn.textContent = opt;
+        btn.onclick = () => {
+          if (opt === item.answer) {
+            rewardCorrect(30, `Spot on: "${opt}"`);
+            state.vocabIdx += 1;
+            renderVocab();
+          } else {
+            penalizeStreak("Not quite—try another clue or option!");
+          }
+        };
+        optsEl.appendChild(btn);
+      });
+    }
+
+    function toggleVocabHint() {
+      state.vocabHintShown = !state.vocabHintShown;
+      const hintEl = document.getElementById("vocabHint");
+      if (state.vocabHintShown) hintEl.classList.remove("hidden");
+      else hintEl.classList.add("hidden");
+    }
+
+    /* --- Activity 2: Grammar Builder --- */
+    function renderGrammar() {
+      const item = GRAMMAR_ITEMS[state.grammarIdx % GRAMMAR_ITEMS.length];
+      document.getElementById("grammarCounter").textContent = `${(state.grammarIdx % GRAMMAR_ITEMS.length) + 1} / ${GRAMMAR_ITEMS.length}`;
+      document.getElementById("grammarFocus").textContent = item.focus;
+      document.getElementById("grammarInstruction").textContent = item.instruction;
+
+      const dropEl = document.getElementById("grammarDropZone");
+      dropEl.innerHTML = "";
+      if (state.grammarPicked.length === 0) {
+        const ph = document.createElement("span");
+        ph.className = "text-xs text-slate-400";
+        ph.textContent = "Tap word tiles below to build your sentence...";
+        dropEl.appendChild(ph);
+      } else {
+        state.grammarPicked.forEach((entry, idx) => {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "btn-3d bg-amber-400 text-stone-950 font-bold text-xs px-3 py-1.5 rounded-lg";
+          chip.textContent = entry.word;
+          chip.onclick = () => {
+            state.grammarPicked.splice(idx, 1);
+            renderGrammar();
+          };
+          dropEl.appendChild(chip);
+        });
+      }
+
+      const usedIndices = new Set(state.grammarPicked.map((p) => p.tileIdx));
+      const tilesEl = document.getElementById("grammarTiles");
+      tilesEl.innerHTML = "";
+      item.words.forEach((word, tileIdx) => {
+        const used = usedIndices.has(tileIdx);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.disabled = used;
+        btn.className = `btn-3d px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border ${
+          used
+            ? "bg-slate-900/50 border-white/5 text-slate-600 cursor-not-allowed"
+            : "bg-emerald-950 hover:bg-emerald-900 border-emerald-400/35 text-emerald-100"
+        }`;
+        btn.textContent = word;
+        btn.onclick = () => {
+          state.grammarPicked.push({ word, tileIdx });
+          playTone(["A5"], "32n", 0);
+          renderGrammar();
+        };
+        tilesEl.appendChild(btn);
+      });
+    }
+
+    function clearGrammarSentence() {
+      state.grammarPicked = [];
+      renderGrammar();
+    }
+
+    function checkGrammarSentence() {
+      const item = GRAMMAR_ITEMS[state.grammarIdx % GRAMMAR_ITEMS.length];
+      const built = state.grammarPicked.map((p) => p.word).join(" ");
+      if (built === item.answer) {
+        rewardCorrect(40, "Great sentence structure!");
+        state.grammarIdx += 1;
+        state.grammarPicked = [];
+        renderGrammar();
+      } else {
+        penalizeStreak("Check word order or tap Clear to retry!");
+      }
+    }
+
+    /* --- Activity 3: Sleigh Story --- */
+    function updateStoryFuelUI() {
+      state.storyFuel = Math.max(15, Math.min(100, state.storyFuel));
+      const bar = document.getElementById("storyFuelBar");
+      const label = document.getElementById("storyFuelLabel");
+      if (bar) bar.style.width = `${state.storyFuel}%`;
+      if (label) label.textContent = `${state.storyFuel}% 🔋`;
+    }
+
+    function renderStory() {
+      const scene = STORY_SCENES[state.storyIdx % STORY_SCENES.length];
+      updateStoryFuelUI();
+      document.getElementById("storySceneBadge").textContent = scene.badge;
+      document.getElementById("storyTitle").textContent = scene.title;
+      document.getElementById("storyParagraph").textContent = scene.paragraph;
+      document.getElementById("storyQuestion").textContent = scene.question;
+
+      const choicesEl = document.getElementById("storyChoices");
+      choicesEl.innerHTML = "";
+      scene.choices.forEach((ch) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-3d text-left bg-sky-950/80 hover:bg-sky-900 border border-sky-300/30 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-white";
+        btn.textContent = ch.text;
+        btn.onclick = () => {
+          state.storyFuel += (ch.fuelDelta || 0);
+          updateStoryFuelUI();
+          if (ch.correct) {
+            rewardCorrect(35, "Smart sleigh choice!");
+            if (ch.next !== null) {
+              state.storyIdx = ch.next;
+              renderStory();
+            } else {
+              showToast("Christmas Eve saved! Try Festive Chat & Quiz next.");
+            }
+          } else {
+            penalizeStreak("Sleigh fuel dipped! Try the safer choice.");
+          }
+        };
+        choicesEl.appendChild(btn);
+      });
+    }
+
+    function resetStory() {
+      state.storyIdx = 0;
+      state.storyFuel = 100;
+      renderStory();
+      showToast("Story restarted at Scene 1");
+    }
+
+    /* --- Activity 4: Festive Chat & Quiz --- */
+    function startChatRoundTimer() {
+      if (state.chatTimerId) clearInterval(state.chatTimerId);
+      state.chatSecsLeft = 18;
+      const badge = document.getElementById("chatTimerBadge");
+      if (badge) badge.textContent = `⚡ ${state.chatSecsLeft}s`;
+
+      state.chatTimerId = setInterval(() => {
+        if (state.screen !== "chat") return;
+        state.chatSecsLeft -= 1;
+        if (badge) {
+          badge.textContent = `⚡ ${Math.max(0, state.chatSecsLeft)}s`;
+        }
+        if (state.chatSecsLeft <= 0) {
+          clearInterval(state.chatTimerId);
+          state.chatTimerId = null;
+          state.streak = 0;
+          updateHud();
+          showToast("Time's up! Pick a reply or move on.");
+        }
+      }, 1000);
+    }
+
+    function renderChat() {
+      const item = CHAT_ITEMS[state.chatIdx % CHAT_ITEMS.length];
+      document.getElementById("chatCounter").textContent = `${(state.chatIdx % CHAT_ITEMS.length) + 1} / ${CHAT_ITEMS.length}`;
+      document.getElementById("chatSenderAvatar").textContent = item.avatar;
+      document.getElementById("chatSenderName").textContent = item.sender;
+      document.getElementById("chatContextTag").textContent = item.tag;
+      document.getElementById("chatMessageText").textContent = item.message;
+      startChatRoundTimer();
+
+      const repliesEl = document.getElementById("chatReplies");
+      repliesEl.innerHTML = "";
+      item.replies.forEach((rep) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-3d text-left bg-emerald-950/85 hover:bg-emerald-900 border border-amber-300/30 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-white";
+        btn.textContent = rep.text;
+        btn.onclick = () => {
+          if (rep.good) {
+            const speedBonus = state.chatSecsLeft >= 9 ? 20 : 0;
+            rewardCorrect(40 + speedBonus, speedBonus > 0 ? "Quick sharp reply (+20 speed)!" : "Sharp holiday reply!");
+            state.chatIdx += 1;
+            renderChat();
+          } else {
+            penalizeStreak("Check tone, logic, or meaning and try again!");
+          }
+        };
+        repliesEl.appendChild(btn);
+      });
+    }
+
+    /* --- Finale --- */
+    function openFinale() {
+      updateHud();
+      playTone(["C5", "E5", "G5", "C6", "E6"], "8n", 0.08);
+      document.getElementById("finaleTitle").textContent = `Awesome Job, ${state.playerName}!`;
+      document.getElementById("finaleSubtitle").textContent = "You explored vocabulary, grammar, story comprehension, and holiday chat.";
+      document.getElementById("finaleXp").textContent = String(state.xp);
+      document.getElementById("finaleSolved").textContent = String(state.solvedCount);
+      document.getElementById("finaleTime").textContent = formatTime(state.sessionSecs);
+
+      let rank = "Festive Elf Explorer";
+      if (state.xp >= 300) rank = "North Pole English Champion";
+      else if (state.xp >= 150) rank = "Holiday Word Wizard";
+      document.getElementById("finaleRank").textContent = rank;
+      showScreen("finale");
+    }
+
+    function restartAllQuest() {
+      state.xp = 0;
+      state.streak = 0;
+      state.solvedCount = 0;
+      state.sessionSecs = 0;
+      state.vocabIdx = 0;
+      state.grammarIdx = 0;
+      state.grammarPicked = [];
+      state.storyIdx = 0;
+      state.storyFuel = 100;
+      state.chatIdx = 0;
+      document.getElementById("sessionTimer").textContent = "00:00";
+      updateHud();
+      showScreen("menu");
+      showToast("Fresh Christmas quest ready!");
+    }
+
+    /* ==========================================================================
+       4. SNOW & INITIALIZATION
+       ========================================================================== */
+    function initSnowField() {
+      const container = document.getElementById("snowField");
+      if (!container) return;
+      container.innerHTML = "";
+      const chars = ["❄", "❅", "🎄", "🎁", "✦"];
+      const total = window.innerWidth < 640 ? 18 : 28;
+      for (let i = 0; i < total; i++) {
+        const flake = document.createElement("span");
+        flake.className = "flake";
+        flake.textContent = chars[i % chars.length];
+        flake.style.left = `${Math.random() * 100}%`;
+        flake.style.fontSize = `${12 + Math.random() * 10}px`;
+        flake.style.opacity = `${0.3 + Math.random() * 0.55}`;
+        const dur = 8 + Math.random() * 10;
+        flake.style.animationDuration = `${dur}s`;
+        flake.style.animationDelay = `${-Math.random() * dur}s`;
+        container.appendChild(flake);
+      }
+    }
+
+    function initSnowflakes() {
+      initSnowField();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initSnowflakes();
+      updateHud();
+      showScreen("menu");
+    });
+  </script>
+</body>
+</html>
